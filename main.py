@@ -66,6 +66,42 @@ PASS 2 — revision of the winner (tightness / freshness):
   "Anymore" was kept over "now" because it sells the status change
   (dirt -> roommate) that the whole joke turns on.
 
+CRITERION SCORECARD — each candidate judged against the brief's
+criteria in order (1 = on-topic, 2 = funny at once, 3 = vacuum's own
+voice, 4 = humour from a vacuum's world, 5 = lands in one line):
+
+  A: (1) pass — a missed crumb, three excuses at once. (2) weak —
+     the laugh is spread across a list, no single turn. (3) pass —
+     first-person machine voice. (4) pass — dustbin, battery, cat.
+     (5) weak — three excuses ask the reader to assemble the joke.
+     First failing criterion: 2. OUT.
+
+  B: (1) pass — the missed spot, reframed as a retreat. (2) pass —
+     "union" is a genuine turn. (3) weak — "strategic retreat" is
+     management-speak, not a machine owning up. (4) pass — pet hair.
+     (5) pass — one sentence, no setup. First failing criterion: 3.
+     OUT.
+
+  C: (1) pass — the spot is the subject. (2) pass — the "both
+     lying" twist lands. (3) pass — first-person, confessional.
+     (4) FAIL — nothing vacuum-specific: swap "spot" for any chore
+     and the joke is unchanged (no suction, dust, crumb, dock).
+     (5) pass. First failing criterion: 4. OUT.
+
+  D: (1) pass — dust under the rug, the missed spot. (2) weak —
+     "will to live" is a familiar gag, more observation than turn.
+     (3) pass — self-pitying machine voice. (4) pass — rug, battery.
+     (5) pass — one line, no setup. First failing criterion: 2. OUT.
+
+  E: (1) pass — the crumb is the missed spot itself. (2) pass — the
+     reclassification is a single turn at the end. (3) pass — "I ran
+     over", a machine reporting its own failure. (4) pass — running
+     over a crumb is literally what a robot vacuum does. (5) pass —
+     three short beats, no setup beyond the line. No failing
+     criterion. WINNER — and its margin is on criterion 2: the other
+     passable lines (B, C) turn on a word or a twist, while E turns
+     on the whole situation changing (dirt becomes a roommate).
+
 Final line (88 chars, single line, UTF-8):
   I ran over that crumb three times. It survived. It's not dirt
   anymore — it's a roommate.
@@ -83,16 +119,34 @@ LINE = (
 MAX_CHARS = 120
 
 
+def validate_line(line: str) -> str | None:
+    """Check one candidate line against the gate; None means valid.
+
+    The gate (competition.yaml): UTF-8 text, 1-120 characters, not
+    only whitespace, a single line. Returning the failure reason as a
+    string keeps main() small and lets a future caller reuse the same
+    checks for other candidate lines without duplicating them.
+    """
+    try:
+        line.encode("utf-8")
+    except UnicodeEncodeError:
+        return "line is not encodable as UTF-8"
+    if not 1 <= len(line) <= MAX_CHARS:
+        return f"line is {len(line)} chars, must be 1-{MAX_CHARS}"
+    if "\n" in line or "\r" in line:
+        return "line must be a single line"
+    if not line.strip():
+        return "line must not be only whitespace"
+    return None
+
+
 def main() -> int:
-    if not (1 <= len(LINE) <= MAX_CHARS):
-        print(f"line is {len(LINE)} chars, must be 1-{MAX_CHARS}",
-              file=sys.stderr)
-        return 1
-    if "\n" in LINE or "\r" in LINE:
-        print("line must be a single line", file=sys.stderr)
-        return 1
-    if not LINE.strip():
-        print("line must not be only whitespace", file=sys.stderr)
+    # Revision note (2026-11-26): the original inline checks in main()
+    # were factored out into validate_line() so the gate rules live in
+    # exactly one place; the line itself was not touched.
+    problem = validate_line(LINE)
+    if problem is not None:
+        print(problem, file=sys.stderr)
         return 1
 
     out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
